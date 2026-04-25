@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Melbourne Master Plan — Lovish & Ranjana</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0f18; --surface: #111827; --border: #1f2937; --border2: #1a2235;
+    --text: #e2ddd4; --muted: #6b7280;
+    --gold: #c5a84b; --green: #6ab04c; --orange: #c97b3f; --blue: #4a7fb5;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-body: 'Lato', sans-serif;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; font-size: 14px; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 16px 12px; position: sticky; top: 0; z-index: 100; }
+  .header-inner { max-width: 700px; margin: 0 auto; }
+  .header-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+  .header h1 { font-family: var(--font-display); font-size: 20px; color: #f9f5eb; }
+  .header-sub { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .header p { font-family: var(--font-mono); font-size: 9px; color: var(--muted); }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; transition: background 0.3s; }
+  .sync-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .sync-dot.connecting { background: var(--gold); animation: pulse 1s infinite; }
+  .sync-dot.error { background: #ef4444; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .sync-label { font-family: var(--font-mono); font-size: 9px; color: var(--muted); }
+
+  .weather-strip { background: var(--bg); border-bottom: 1px solid var(--border2); overflow-x: auto; }
+  .weather-inner { display: flex; min-width: 500px; max-width: 700px; margin: 0 auto; }
+  .weather-month { flex: 1; text-align: center; padding: 7px 2px; border-right: 1px solid var(--border2); }
+  .weather-month:last-child { border-right: none; }
+  .w-label { font-family: var(--font-mono); font-size: 7px; color: var(--muted); text-transform: uppercase; }
+  .w-hi { font-family: var(--font-mono); font-size: 12px; font-weight: 600; margin-top: 1px; }
+  .w-lo { font-family: var(--font-mono); font-size: 7px; color: var(--muted); }
+
+  .main { max-width: 700px; margin: 0 auto; padding: 14px 14px 60px; }
+
+  .progress-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .progress-stats { display: flex; margin-bottom: 10px; }
+  .progress-stat { flex: 1; text-align: center; }
+  .progress-stat + .progress-stat { border-left: 1px solid var(--border); }
+  .stat-num { font-family: var(--font-mono); font-size: 22px; font-weight: 600; display: block; }
+  .stat-label { font-family: var(--font-mono); font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .progress-bar-wrap { background: var(--border); border-radius: 4px; height: 5px; overflow: hidden; margin-bottom: 4px; }
+  .progress-bar { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tab-btn { flex: 1; padding: 9px 6px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: var(--font-mono); font-size: 10px; cursor: pointer; transition: all 0.2s; }
+  .tab-btn.active { border-color: var(--gold); background: rgba(197,168,75,0.10); color: var(--gold); }
+
+  .toggle-row { display: flex; background: var(--surface); border-radius: 10px; padding: 3px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .toggle-btn { flex: 1; padding: 9px; border-radius: 7px; border: none; background: transparent; color: var(--muted); font-family: var(--font-mono); font-size: 12px; cursor: pointer; transition: all 0.2s; }
+  .toggle-btn.active { background: var(--gold); color: #0c0f18; font-weight: 600; }
+
+  .checkbox.not-needed.checked { border-color: #ef4444; background: #ef4444; }
+  .item.skipped { background: rgba(239,68,68,0.04); opacity: 0.6; }
+
+  .zone-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .zone-tab { flex: 1; padding: 9px 4px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: var(--font-mono); font-size: 8px; cursor: pointer; text-align: center; transition: all 0.2s; line-height: 1.4; }
+  .zone-icon { font-size: 18px; display: block; }
+  .zone-name { display: block; margin-top: 2px; }
+  .zone-count { display: block; margin-top: 2px; }
+
+  .zone-desc { border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; border: 1px solid transparent; }
+  .zone-title { font-family: var(--font-mono); font-size: 10px; }
+  .zone-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+  .section-header { width: 100%; padding: 12px 14px; background: transparent; border: none; color: var(--text); text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); font-size: 13px; transition: background 0.15s; }
+  .section-header:hover { background: rgba(255,255,255,0.02); }
+  .section-meta { display: flex; align-items: center; gap: 8px; }
+  .sec-count { font-family: var(--font-mono); font-size: 8px; }
+  .sec-chevron { font-size: 11px; transition: transform 0.2s; display: inline-block; }
+  .sec-chevron.open { transform: rotate(180deg); }
+
+  .item { padding: 10px 14px; border-top: 1px solid var(--border2); display: flex; gap: 10px; align-items: flex-start; transition: background 0.2s; }
+  .item.done { background: rgba(106,176,76,0.05); }
+  .item.bought { background: rgba(197,168,75,0.04); }
+
+  .checkboxes { display: flex; flex-direction: column; gap: 4px; padding-top: 1px; flex-shrink: 0; }
+  .checkbox { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .checkbox.purchased.checked { border-color: var(--gold); background: var(--gold); }
+  .checkbox.packed.checked { border-color: var(--green); background: var(--green); }
+  .checkbox-tick { color: #0c0f18; font-size: 11px; font-weight: 700; line-height: 1; display: none; }
+  .checkbox.checked .checkbox-tick { display: block; }
+
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-size: 13px; color: #d1cdc4; transition: all 0.2s; }
+  .item-name.strikethrough { text-decoration: line-through; color: var(--muted); }
+  .item-note { font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+  .qty-badge { border-radius: 6px; padding: 3px 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; white-space: nowrap; align-self: center; flex-shrink: 0; }
+
+  .section-legend { padding: 6px 14px 8px; border-top: 1px solid var(--border2); display: flex; gap: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  .season-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .season-header { padding: 9px 14px; background: #141c2b; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .season-period { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+  .season-temp { font-family: var(--font-mono); font-size: 11px; color: var(--gold); }
+  .season-body { padding: 10px 14px; }
+  .season-person-label { font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-bottom: 3px; }
+  .season-outfit { font-size: 12px; color: #d1cdc4; line-height: 1.5; margin-bottom: 8px; }
+  .uv-card { padding: 12px 14px; background: var(--surface); border: 1px solid rgba(197,168,75,0.3); border-left: 3px solid var(--gold); border-radius: 10px; margin-top: 4px; }
+  .uv-title { font-family: var(--font-mono); font-size: 9px; color: var(--gold); margin-bottom: 5px; letter-spacing: 1px; }
+  .uv-text { font-size: 12px; color: #9ca3af; line-height: 1.6; }
+
+  .reset-btn { display: block; width: 100%; margin-top: 20px; padding: 10px; background: transparent; border: 1px solid #374151; border-radius: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 10px; cursor: pointer; transition: all 0.2s; }
+  .reset-btn:hover { border-color: #ef4444; color: #ef4444; }
+
+  /* ── BUDGET STYLES ── */
+  .budget-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .budget-stat-row { display: flex; margin-bottom: 10px; }
+  .budget-stat { flex: 1; text-align: center; }
+  .budget-stat + .budget-stat { border-left: 1px solid var(--border); }
+  .budget-num { font-family: var(--font-mono); font-size: 18px; font-weight: 600; display: block; }
+  .budget-lbl { font-family: var(--font-mono); font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .budget-section-label { font-family: var(--font-mono); font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin: 12px 0 7px 2px; }
+  .budget-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+  .budget-card-header { width: 100%; padding: 11px 14px; background: transparent; border: none; color: var(--text); text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); font-size: 13px; }
+  .budget-card-header:hover { background: rgba(255,255,255,0.02); }
+  .budget-row { padding: 9px 14px; border-top: 1px solid var(--border2); display: flex; gap: 10px; align-items: flex-start; }
+  .budget-row-name { flex: 1; font-size: 13px; color: #d1cdc4; }
+  .budget-row-note { font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+  .budget-row-amt { text-align: right; flex-shrink: 0; }
+  .budget-row-aud { font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+  .budget-row-inr { font-family: var(--font-mono); font-size: 9px; color: var(--muted); }
+  .budget-total-row { padding: 9px 14px; border-top: 1px solid var(--border); background: #0f1520; display: flex; justify-content: space-between; align-items: center; }
+  .budget-tag { font-size: 8px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 4px; margin-left: 7px; }
+  .saving-banner { background: rgba(106,176,76,0.1); border: 1px solid rgba(106,176,76,0.4); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 10px; }
+  .saving-amount { font-family: var(--font-mono); font-size: 28px; font-weight: 600; color: var(--green); display: block; }
+  .saving-label { font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-top: 4px; }
+  .projection-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .strategy-note { padding: 12px 14px; background: var(--surface); border: 1px solid rgba(197,168,75,0.3); border-left: 3px solid var(--gold); border-radius: 10px; margin-top: 4px; }
+  .whybuy-note { padding: 12px 14px; background: var(--surface); border: 1px solid rgba(201,123,63,0.4); border-left: 3px solid var(--orange); border-radius: 10px; margin-top: 8px; }
+  .btab-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .btab-btn { flex: 1; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: var(--font-mono); font-size: 10px; cursor: pointer; transition: all 0.2s; }
+  .btab-btn.active { border-color: var(--gold); background: rgba(197,168,75,0.10); color: var(--gold); }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  @media (max-width: 480px) {
+    .header h1 { font-size: 18px; }
+    .main { padding: 12px 10px 60px; }
+    .section-header { font-size: 12px; padding: 11px 12px; }
+    .item { padding: 9px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-label">✈️ Melbourne Master Plan · 4 May 2026</div>
+    <h1>Lovish & Ranjana</h1>
+    <div class="header-sub">
+      <div class="sync-dot connecting" id="syncDot"></div>
+      <span class="sync-label" id="syncLabel">Connecting...</span>
+    </div>
+  </div>
+</div>
+
+<div class="weather-strip">
+  <div class="weather-inner" id="weatherStrip"></div>
+</div>
+
+<div class="main">
+  <div class="progress-card">
+    <div class="progress-stats">
+      <div class="progress-stat">
+        <span class="stat-num" id="pctPurchased" style="color:var(--gold)">0%</span>
+        <span class="stat-label">Purchased</span>
+      </div>
+      <div class="progress-stat">
+        <span class="stat-num" id="pctPacked" style="color:var(--green)">0%</span>
+        <span class="stat-label">Packed</span>
+      </div>
+      <div class="progress-stat">
+        <span class="stat-num" id="pctSkipped" style="color:#ef4444">0%</span>
+        <span class="stat-label">Not Needed</span>
+      </div>
+      <div class="progress-stat">
+        <span class="stat-num" id="totalItems" style="color:var(--text)">0</span>
+        <span class="stat-label">Total</span>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="barPurchased" style="width:0%;background:var(--gold)"></div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="barPacked" style="width:0%;background:var(--green)"></div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="barSkipped" style="width:0%;background:#ef4444"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab('list')" id="tabList">📦 Packing</button>
+    <button class="tab-btn" onclick="setTab('season')" id="tabSeason">🌦️ Season</button>
+    <button class="tab-btn" onclick="setTab('budget')" id="tabBudget">💰 Budget</button>
+  </div>
+
+  <div id="listView">
+    <div class="toggle-row">
+      <button class="toggle-btn active" onclick="setPerson('ran')" id="personRan">👨 Lovish</button>
+      <button class="toggle-btn" onclick="setPerson('wife')" id="personWife">👩 Ranjana</button>
+    </div>
+    <div class="zone-tabs" id="zoneTabs"></div>
+    <div class="zone-desc" id="zoneDesc"></div>
+    <div id="sectionsContainer"></div>
+  </div>
+
+  <div id="seasonView" style="display:none"></div>
+  <div id="budgetView" style="display:none"></div>
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCsPWsh8HmDJhnhnsfUZP_n0yCMVj7Tlbs",
+  authDomain: "melbourne-migrate.firebaseapp.com",
+  databaseURL: "https://melbourne-migrate-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "melbourne-migrate",
+  storageBucket: "melbourne-migrate.firebasestorage.app",
+  messagingSenderId: "734852283868",
+  appId: "1:734852283868:web:d31e9ca478b6407b41a319",
+  measurementId: "G-GNCZ3QY393"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const checkRef = ref(db, 'packing/checked');
+
+// Expose to global scope for non-module scripts
+window._fbReady = false;
+window._fbSet = function(checked) {
+  set(checkRef, checked).catch(e => console.error('Firebase write error:', e));
+};
+
+// Listen for real-time changes from Firebase
+onValue(checkRef, (snapshot) => {
+  const data = snapshot.val() || {};
+  window.state.checked = data;
+  window._fbReady = true;
+
+  // Update sync indicator
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  dot.className = 'sync-dot connected';
+  label.textContent = 'Synced · All devices';
+
+  // Re-render UI with fresh data
+  if (window.renderAll) window.renderAll();
+}, (error) => {
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  dot.className = 'sync-dot error';
+  label.textContent = 'Sync error — check connection';
+  console.error('Firebase error:', error);
+});
+</script>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const WEATHER = [
+  {m:"May",hi:18,lo:10,c:"#c97b3f"},{m:"Jun",hi:14,lo:7,c:"#4a7fb5"},
+  {m:"Jul",hi:13,lo:7,c:"#4a7fb5"},{m:"Aug",hi:15,lo:8,c:"#4a7fb5"},
+  {m:"Sep",hi:17,lo:9,c:"#6ab04c"},{m:"Oct",hi:20,lo:11,c:"#6ab04c"},
+  {m:"Nov",hi:23,lo:12,c:"#6ab04c"},{m:"Dec",hi:25,lo:14,c:"#e05c2a"},
+  {m:"Jan",hi:26,lo:15,c:"#e05c2a"},{m:"Feb",hi:26,lo:15,c:"#e05c2a"},
+  {m:"Mar",hi:23,lo:13,c:"#c97b3f"},{m:"Apr",hi:19,lo:11,c:"#c97b3f"},
+];
+
+const SEASONS = [
+  {period:"May (Arrive)",temp:"~18°C",man:"Cargo + full-sleeve tshirt + light jacket",wife:"Jeans + top + cardigan + light jacket"},
+  {period:"Jun–Aug (Winter)",temp:"7–14°C",man:"Cargo + tshirt + baniyan + sweater + waterproof jacket + scarf + beanie",wife:"Leggings/jeans + camisole + turtleneck + cardigan + puffer jacket + scarf"},
+  {period:"Sep–Oct (Spring)",temp:"17–20°C",man:"Jeans/cargo + tshirt + sweatshirt + light jacket",wife:"Jeans + top + cardigan or blazer layer"},
+  {period:"Nov–Feb (Summer)",temp:"23–26°C",man:"Shorts/jeans + plain tshirt — sunscreen must!",wife:"Jeans/skirt + casual top + sunscreen always"},
+  {period:"Mar–Apr (Autumn)",temp:"19–23°C",man:"Cargo + full sleeve tshirt + sweatshirt + sweater",wife:"Trousers/jeans + top + cardigan/blazer"},
+];
+
+const DATA = {
+  ran: [
+    {
+      key:"home", icon:"🏠", label:"Ghar (Home Zone)", color:"#6ab04c",
+      desc:"Lower, shorts, cargo, tshirt, sweatshirt — daily comfort life",
+      sections:[
+        {label:"Innerwear",items:[
+          {name:"Underwear / Kacche",qty:12,note:"6 month Set 1 · 6 month Set 2 — India se familiar brand & fit"},
+          {name:"Baniyaan (vest)",qty:12,note:"Same 6+6 logic — daily use + wear tear · ghar + tshirt ke andar winter layering"},
+          {name:"Cotton Socks (ankle)",qty:10,note:"Spring/Summer/daily use"},
+          {name:"Woollen / Thick Socks",qty:8,note:"Winter Jun–Aug — India se lo, 3x saste"},
+        ]},
+        {label:"Home Bottoms",items:[
+          {name:"Lower / Pyjama (cotton)",qty:4,note:"Pure ghar use — raat + subah"},
+          {name:"Shorts (home + summer out)",qty:4,note:"Dec–Feb ghar + Coles quick run"},
+          {name:"Cargo Pants",qty:4,note:"Heavy use — ghar + Coles + Yarra Valley. Core bottom"},
+        ]},
+        {label:"Home Tops",items:[
+          {name:"Plain T-Shirts (round/crew neck)",qty:10,note:"Main workhorse — ghar + casual out daily"},
+          {name:"Full Sleeve T-Shirt / Henley",qty:4,note:"Autumn/Spring ghar + cargo ke saath bahar"},
+          {name:"Sweatshirt / Pullover",qty:4,note:"Ghar winter + Coles/outing layer"},
+        ]},
+        {label:"Winter Layers (Home)",items:[
+          {name:"Heavy Sweater (woollen knit)",qty:4,note:"Jun–Aug ghar mein + casual outing layer"},
+          {name:"Fleece / Indoor Hoodie",qty:2,note:"Ghar andar — Melbourne heating kaafi nahi hoti"},
+        ]},
+        {label:"Footwear (Home)",items:[
+          {name:"Chappals / Rubber slippers",qty:1,note:"Ghar ke andar"},
+          {name:"Warm slipper socks",qty:2,note:"Melbourne winter mein tile floor bahut thandi hoti hai"},
+        ]},
+      ]
+    },
+    {
+      key:"casual", icon:"🛒", label:"Casual Out (Coles/Yarra/Local)", color:"#c97b3f",
+      desc:"Cargo + sweater + jacket combos — step-out ready",
+      sections:[
+        {label:"Casual Bottoms",items:[
+          {name:"Jeans (dark wash, slim/straight)",qty:3,note:"Casual outing + doubles as smart casual office. Wear 3-4 days each"},
+        ]},
+        {label:"Casual Outerwear — Core",items:[
+          {name:"Sweater / Woollen Pullover",qty:4,note:"Main mid-layer — Autumn, Winter, Spring outings. 4 for clean rotation"},
+          {name:"Windproof / Waterproof Jacket",qty:1,note:"Melbourne rain + cold wind must. 1 good quality — Australia se lena theek hai"},
+          {name:"Light Bomber / Casual Jacket",qty:1,note:"Spring/Autumn — lighter, good with cargo + tshirt"},
+        ]},
+        {label:"Footwear (Casual Out)",items:[
+          {name:"Comfortable Sneakers (walking)",qty:2,note:"Melbourne mein bahut walking — 2 pairs so 1 dries while other worn"},
+          {name:"Casual Loafers / Slip-ons",qty:1,note:"Restaurants, Coles, easy step-out"},
+          {name:"Sandals / Floaters",qty:1,note:"Summer Dec–Feb outdoor use"},
+        ]},
+        {label:"Accessories",items:[
+          {name:"Scarf / Muffler (warm)",qty:2,note:"Winter must — Melbourne wind ke saath game changer"},
+          {name:"Beanie / Woollen cap",qty:2,note:"1 daily + 1 backup"},
+          {name:"Belt",qty:3,note:"1 casual · 1 formal · 1 backup"},
+          {name:"Compact Umbrella",qty:1,note:"Melbourne ka rule: always carry"},
+          {name:"Sunglasses",qty:1,note:"UV index high — even cloudy days"},
+          {name:"Sunscreen SPF 50+ tubes (India se)",qty:4,note:"Australia mein 3x mehenga — stock karke jaao"},
+          {name:"Cap / Baseball cap",qty:1,note:"Summer sun protection"},
+        ]},
+      ]
+    },
+    {
+      key:"office", icon:"💼", label:"Office (3 days/week — Stand Out)", color:"#c5a84b",
+      desc:"Blazer + both combos — sophisticated in Melbourne",
+      sections:[
+        {label:"Office Bottoms",items:[
+          {name:"Formal Trousers (black/navy/charcoal)",qty:4,note:"Mon/Wed/Fri + 1 spare. Wash fortnightly"},
+        ]},
+        {label:"Office Shirts",items:[
+          {name:"Formal Dress Shirts (white/light blue/solid)",qty:4,note:"Blazer + dress shirt + formal trouser combo"},
+          {name:"Smart Casual Shirts (Oxford/subtle check)",qty:4,note:"Blazer + casual shirt + dark jeans combo"},
+        ]},
+        {label:"Blazers — Investment Pieces",items:[
+          {name:"Blazer — Navy Blue",qty:1,note:"Core piece — works with both formal + smart casual combos"},
+          {name:"Blazer — Charcoal Grey",qty:1,note:"Second rotation — navy + charcoal = 2 weeks variety"},
+          {name:"Blazer — Camel / Tan",qty:1,note:"Stand-out piece — very eye-catching in Melbourne. Spring/Autumn"},
+        ]},
+        {label:"Office Footwear",items:[
+          {name:"Oxford / Derby Leather Shoes (black)",qty:1,note:"Formal trouser days"},
+          {name:"Clean White Sneakers / Chelsea Boots",qty:1,note:"Blazer + jeans casual days — perfectly acceptable in Melbourne offices"},
+        ]},
+        {label:"Office Accessories",items:[
+          {name:"Dress Watch",qty:1,note:"Sophistication detail — completes the blazer look"},
+          {name:"Pocket Square (sets)",qty:3,note:"Easy way to stand out — fold change = new look"},
+          {name:"Tie",qty:2,note:"For important meetings — sets you apart"},
+        ]},
+      ]
+    },
+  ],
+  wife: [
+    {
+      key:"home", icon:"🏠", label:"Ghar (Home Zone)", color:"#6ab04c",
+      desc:"Comfortable daily wear — leggings, shorts, casual tops",
+      sections:[
+        {label:"Innerwear",items:[
+          {name:"Bras (everyday T-shirt bra)",qty:12,note:"6+6 set logic — India se familiar sizing. Daily fresh"},
+          {name:"Sports Bra",qty:3,note:"Walk, gym, casual use"},
+          {name:"Underwear / Panties",qty:12,note:"6 month Set 1 · 6 month Set 2 — cotton, India se"},
+          {name:"Camisole / Inner slip",qty:5,note:"Under blazer + sheer tops + winter layering"},
+          {name:"Cotton Socks",qty:10,note:"Daily use"},
+          {name:"Woollen / Thick Socks",qty:6,note:"Winter — India se lo"},
+        ]},
+        {label:"Home Bottoms",items:[
+          {name:"Leggings (thick cotton/ponte)",qty:4,note:"Main home bottom — works under long tops too"},
+          {name:"Pyjama / Lower (cotton)",qty:3,note:"Night wear + lazy morning"},
+          {name:"Shorts (home + summer)",qty:3,note:"Dec–Feb at home + quick Coles run"},
+          {name:"Casual Cargo / Relaxed Trousers",qty:2,note:"Comfortable outing — Coles, local area"},
+        ]},
+        {label:"Home Tops",items:[
+          {name:"Casual T-Shirts",qty:10,note:"Daily home + casual out — main workhorse"},
+          {name:"Full Sleeve Tops / Fitted tees",qty:5,note:"Autumn/Winter home + layering under blazer"},
+          {name:"Sweatshirts / Hoodies",qty:4,note:"Home comfort + casual out rotation"},
+        ]},
+        {label:"Winter Layers (Home)",items:[
+          {name:"Cardigan (mid-weight, open front)",qty:3,note:"Home layer + casual out + over office top — very versatile"},
+          {name:"Sweater / Woollen Pullover",qty:3,note:"Ghar mein winter — India se saste milte hain"},
+        ]},
+        {label:"Footwear (Home)",items:[
+          {name:"Comfortable indoor slippers",qty:1,note:"Ghar ke liye"},
+          {name:"Warm slipper socks",qty:2,note:"Melbourne winter floor thandi hoti hai"},
+        ]},
+      ]
+    },
+    {
+      key:"casual", icon:"🛒", label:"Casual Out (Coles/Yarra/Local)", color:"#c97b3f",
+      desc:"Jeans + tops + layers — Melbourne outing ready",
+      sections:[
+        {label:"Casual Bottoms",items:[
+          {name:"Jeans (dark + 1 lighter wash)",qty:3,note:"Core casual — dark wash doubles for office casual"},
+          {name:"Casual Trousers / Wide leg",qty:2,note:"Comfortable outing — Yarra Valley, restaurants"},
+          {name:"Midi Skirt (1 casual, 1 smart)",qty:2,note:"Casual outing + can dress up for client meeting"},
+        ]},
+        {label:"Casual Outerwear",items:[
+          {name:"Light Jacket / Trench coat",qty:1,note:"Spring/Autumn — looks great, practical"},
+          {name:"Quilted / Puffer Jacket (waterproof)",qty:1,note:"Winter outings — Melbourne wind + rain"},
+        ]},
+        {label:"Footwear (Casual)",items:[
+          {name:"Comfortable Sneakers / Walking shoes",qty:2,note:"2 pairs — 1 white/light, 1 neutral. Melbourne walking essential"},
+          {name:"Casual Flats / Ballet shoes",qty:1,note:"Restaurants, Coles"},
+          {name:"Sandals / Kolhapuri style",qty:1,note:"Summer Dec–Feb"},
+          {name:"Ankle Boots",qty:1,note:"Winter outing essential — jeans tucked + boots = great look"},
+        ]},
+        {label:"Accessories",items:[
+          {name:"Stoles / Scarves (2 warm + 1 light)",qty:3,note:"India se colourful le jaao — neck wrap + style statement"},
+          {name:"Beanie / Woollen cap",qty:2,note:"Winter mornings"},
+          {name:"Compact Umbrella",qty:1,note:"Always carry"},
+          {name:"Sunglasses",qty:1,note:"UV protection"},
+          {name:"Sunscreen SPF 50+ (India se)",qty:4,note:"Very costly in Australia — stock up"},
+          {name:"Tote bag / Everyday bag",qty:1,note:"Coles + outing — large tote covers everything"},
+        ]},
+      ]
+    },
+    {
+      key:"office", icon:"💼", label:"Office / Client Meetings (CEO)", color:"#c5a84b",
+      desc:"Blazer combos — power dressing, formal + smart casual both",
+      sections:[
+        {label:"Office Bottoms",items:[
+          {name:"Formal Trousers (tailored — black/navy/grey)",qty:4,note:"Core office piece — 4 for weekly rotation. Tailored = CEO look"},
+          {name:"Pencil / A-line Skirt (knee length)",qty:3,note:"Client meeting power look — black, navy, neutral"},
+        ]},
+        {label:"Office Tops",items:[
+          {name:"Formal Shirts / Blouses (solid + subtle)",qty:5,note:"White/cream/navy/dusty pink/grey — under blazer"},
+          {name:"Smart Casual Tops (structured fabric)",qty:4,note:"Silk-look, ponte, structured knit + blazer = CEO casual"},
+          {name:"Turtleneck / Mock neck tops",qty:3,note:"Winter office essential — under blazer. Very Melbourne, very sophisticated"},
+        ]},
+        {label:"Blazers — Power Pieces",items:[
+          {name:"Blazer — Black (structured)",qty:1,note:"Foundation piece — goes with everything"},
+          {name:"Blazer — Navy Blue",qty:1,note:"Authority + warmth — great for client meetings"},
+          {name:"Blazer — Ivory / Cream",qty:1,note:"Stand-out piece — CEO signature. Spring/Summer meetings"},
+          {name:"Blazer — Bold colour (rust/emerald/camel)",qty:1,note:"Power colour — 1 bold blazer sets the tone in any room"},
+        ]},
+        {label:"Office Footwear",items:[
+          {name:"Classic Heels / Block heels (comfortable)",qty:2,note:"Formal days — black + nude/brown"},
+          {name:"Smart Loafers / Oxford flats",qty:1,note:"Blazer + jeans casual office days"},
+        ]},
+        {label:"Office Accessories",items:[
+          {name:"Statement earrings (sets)",qty:3,note:"CEO finishing touch — elevates any outfit"},
+          {name:"Minimalist necklace / chain",qty:2,note:"1 delicate, 1 bolder"},
+          {name:"Quality handbag / structured tote",qty:1,note:"1 good piece for client meetings"},
+          {name:"Silk scarf",qty:1,note:"Tie on bag or neck — elegant, CEO energy"},
+        ]},
+      ]
+    },
+  ]
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+
+window.state = {
+  person: 'ran', zone: 'home', tab: 'list',
+  checkMode: 'purchased', openSection: null, checked: {}
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+function itemId(person, zone, secLabel, itemIdx) {
+  // Safe key for Firebase (no special chars)
+  return `${person}__${zone}__${secLabel.replace(/[^a-zA-Z0-9]/g,'_')}__${itemIdx}`;
+}
+
+function isChecked(id, type) { return !!window.state.checked[`${type}__${id}`]; }
+
+function toggleCheck(id, type) {
+  const key = `${type}__${id}`;
+  const current = !!window.state.checked[key];
+  window.state.checked[key] = !current;
+  // Push to Firebase
+  if (window._fbSet) window._fbSet(window.state.checked);
+}
+
+function getAllItemIds(person) {
+  const ids = [];
+  DATA[person].forEach(zone => {
+    zone.sections.forEach(sec => {
+      sec.items.forEach((item, i) => {
+        if (item.qty > 0) ids.push(itemId(person, zone.key, sec.label, i));
+      });
+    });
+  });
+  return ids;
+}
+
+function calcProgress() {
+  const all = [...getAllItemIds('ran'), ...getAllItemIds('wife')];
+  const total = all.length;
+  const purchased = all.filter(id => isChecked(id, 'purchased')).length;
+  const packed = all.filter(id => isChecked(id, 'packed')).length;
+  const skipped = all.filter(id => isChecked(id, 'not_needed')).length;
+  return { total, purchased, packed, skipped };
+}
+
+function zoneItemIds(person, zoneKey) {
+  const zone = DATA[person].find(z => z.key === zoneKey);
+  if (!zone) return [];
+  const ids = [];
+  zone.sections.forEach(sec => {
+    sec.items.forEach((item, i) => {
+      if (item.qty > 0) ids.push(itemId(person, zoneKey, sec.label, i));
+    });
+  });
+  return ids;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+
+function renderWeather() {
+  document.getElementById('weatherStrip').innerHTML = WEATHER.map(w => `
+    <div class="weather-month">
+      <div class="w-label">${w.m}</div>
+      <div class="w-hi" style="color:${w.c}">${w.hi}°</div>
+      <div class="w-lo">${w.lo}°</div>
+    </div>`).join('');
+}
+
+function renderProgress() {
+  const {total,purchased,packed,skipped} = calcProgress();
+  const pp = total ? Math.round(purchased/total*100) : 0;
+  const pk = total ? Math.round(packed/total*100) : 0;
+  const ps = total ? Math.round(skipped/total*100) : 0;
+  document.getElementById('pctPurchased').textContent = pp+'%';
+  document.getElementById('pctPacked').textContent = pk+'%';
+  document.getElementById('pctSkipped').textContent = ps+'%';
+  document.getElementById('totalItems').textContent = total;
+  document.getElementById('barPurchased').style.width = pp+'%';
+  document.getElementById('barPacked').style.width = pk+'%';
+  document.getElementById('barSkipped').style.width = ps+'%';
+}
+
+function renderZoneTabs() {
+  const zones = DATA[window.state.person];
+  document.getElementById('zoneTabs').innerHTML = zones.map(z => {
+    const ids = zoneItemIds(window.state.person, z.key);
+    const bought = ids.filter(id => isChecked(id,'purchased')).length;
+    const skipped = ids.filter(id => isChecked(id,'not_needed')).length;
+    const isActive = window.state.zone === z.key;
+    return `<button class="zone-tab" onclick="setZone('${z.key}')" style="
+      border-color:${isActive ? z.color : 'var(--border)'};
+      background:${isActive ? z.color+'18' : 'transparent'};
+      color:${isActive ? z.color : 'var(--muted)'};
+    ">
+      <span class="zone-icon">${z.icon}</span>
+      <span class="zone-name">${z.label.split('(')[0].trim()}</span>
+      <span class="zone-count" style="color:var(--gold)">${bought}/${ids.length}</span>
+    </button>`;
+  }).join('');
+}
+
+function renderZoneDesc() {
+  const zone = DATA[window.state.person].find(z => z.key === window.state.zone);
+  const el = document.getElementById('zoneDesc');
+  el.style.borderColor = zone.color+'40';
+  el.style.background = zone.color+'08';
+  el.innerHTML = `
+    <div class="zone-title" style="color:${zone.color}">${zone.icon} ${zone.label}</div>
+    <div class="zone-sub">${zone.desc}</div>`;
+}
+
+function renderSections() {
+  const zone = DATA[window.state.person].find(z => z.key === window.state.zone);
+  document.getElementById('sectionsContainer').innerHTML = zone.sections.map((sec, si) => {
+    const validItems = sec.items.filter(it => it.qty > 0);
+    const secIds = validItems.map((it) => itemId(window.state.person, window.state.zone, sec.label, sec.items.indexOf(it)));
+    const boughtCount = secIds.filter(id => isChecked(id,'purchased')).length;
+    const packedCount = secIds.filter(id => isChecked(id,'packed')).length;
+    const skippedCount = secIds.filter(id => isChecked(id,'not_needed')).length;
+    const isOpen = window.state.openSection === si;
+
+    const itemsHtml = isOpen ? validItems.map((item) => {
+      const realIdx = sec.items.indexOf(item);
+      const id = itemId(window.state.person, window.state.zone, sec.label, realIdx);
+      const bought = isChecked(id,'purchased');
+      const packed = isChecked(id,'packed');
+      const skipped = isChecked(id,'not_needed');
+      const done = bought && packed;
+      return `
+        <div class="item ${done?'done':skipped?'skipped':bought?'bought':''}">
+          <div class="checkboxes">
+            <div class="checkbox purchased ${bought?'checked':''}" onclick="handleCheck('${id}','purchased')" title="Purchased">
+              <span class="checkbox-tick">✓</span>
+            </div>
+            <div class="checkbox packed ${packed?'checked':''}" onclick="handleCheck('${id}','packed')" title="Packed">
+              <span class="checkbox-tick">✓</span>
+            </div>
+            <div class="checkbox not-needed ${skipped?'checked':''}" onclick="handleCheck('${id}','not_needed')" title="Not Needed">
+              <span class="checkbox-tick">✗</span>
+            </div>
+          </div>
+          <div class="item-info">
+            <div class="item-name ${done||skipped?'strikethrough':''}">${item.name}</div>
+            ${item.note?`<div class="item-note">${item.note}</div>`:''}
+          </div>
+          <div class="qty-badge" style="background:${zone.color}20;border:1px solid ${zone.color}50;color:${zone.color}">× ${item.qty}</div>
+        </div>`;
+    }).join('') + `
+      <div class="section-legend">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--gold)"></span><span style="color:var(--gold)">Purchased</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span><span style="color:var(--green)">Packed</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span><span style="color:#ef4444">Not Needed</span></div>
+      </div>` : '';
+
+    return `
+      <div class="section">
+        <button class="section-header" onclick="toggleSection(${si})">
+          <span>${sec.label}</span>
+          <span class="section-meta">
+            <span class="sec-count" style="color:var(--gold)">${boughtCount}/${validItems.length} bought</span>
+            <span class="sec-count" style="color:var(--green)">${packedCount}/${validItems.length} packed</span>
+            ${skippedCount > 0 ? `<span class="sec-count" style="color:#ef4444">${skippedCount} skip</span>` : ''}
+            <span class="sec-chevron ${isOpen?'open':''}">▼</span>
+          </span>
+        </button>
+        ${itemsHtml}
+      </div>`;
+  }).join('');
+}
+
+function renderSeason() {
+  document.getElementById('seasonView').innerHTML = SEASONS.map(s => `
+    <div class="season-card">
+      <div class="season-header">
+        <span class="season-period">${s.period}</span>
+        <span class="season-temp">${s.temp}</span>
+      </div>
+      <div class="season-body">
+        <div class="season-person-label">👨 LOVISH</div>
+        <div class="season-outfit">${s.man}</div>
+        <div class="season-person-label">👩 RANJANA</div>
+        <div class="season-outfit">${s.wife}</div>
+      </div>
+    </div>`).join('') + `
+    <div class="uv-card">
+      <div class="uv-title">☀️ UV WARNING — HAR SEASON MEIN</div>
+      <div class="uv-text">Melbourne UV index dangerously high hai — cloudy days mein bhi. SPF 50+ non-negotiable. India se stock karke jaao — Australia mein same tube 3x mehenga hai.</div>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">⚠️ Reset all checkboxes</button>`;
+}
+
+window.renderAll = function() {
+  renderProgress();
+  renderZoneTabs();
+  renderZoneDesc();
+  renderSections();
+};
+
+// ─── ACTIONS ─────────────────────────────────────────────────────────────────
+
+window.handleCheck = function(id, type) {
+  toggleCheck(id, type);
+  renderAll();
+};
+
+window.setTab = function(tab) {
+  window.state.tab = tab;
+  document.getElementById('listView').style.display = tab==='list'?'block':'none';
+  document.getElementById('seasonView').style.display = tab==='season'?'block':'none';
+  document.getElementById('budgetView').style.display = tab==='budget'?'block':'none';
+  document.getElementById('tabList').className = 'tab-btn'+(tab==='list'?' active':'');
+  document.getElementById('tabSeason').className = 'tab-btn'+(tab==='season'?' active':'');
+  document.getElementById('tabBudget').className = 'tab-btn'+(tab==='budget'?' active':'');
+  if (tab==='season') renderSeason();
+  if (tab==='budget') renderBudget();
+};
+
+window.setPerson = function(person) {
+  window.state.person = person;
+  window.state.zone = DATA[person][0].key;
+  window.state.openSection = null;
+  document.getElementById('personRan').className = 'toggle-btn'+(person==='ran'?' active':'');
+  document.getElementById('personWife').className = 'toggle-btn'+(person==='wife'?' active':'');
+  renderAll();
+};
+
+window.setZone = function(zone) {
+  window.state.zone = zone;
+  window.state.openSection = null;
+  renderAll();
+};
+
+window.toggleSection = function(si) {
+  window.state.openSection = window.state.openSection===si ? null : si;
+  renderAll();
+};
+
+window.resetAll = function() {
+  if (confirm('Saare checkboxes reset ho jaayenge. Sure ho?')) {
+    window.state.checked = {};
+    if (window._fbSet) window._fbSet({});
+    renderAll();
+  }
+};
+
+// ─── BUDGET DATA ─────────────────────────────────────────────────────────────
+
+const AUD_INR = 55;
+const audInr = (a) => Math.round(a * AUD_INR);
+const fmtInr = (n) => '₹' + n.toLocaleString('en-IN');
+const fmtAud = (a) => 'A$' + a.toLocaleString('en-AU');
+
+const INCOME = [
+  { who: '👨 Lovish', inr: 300000 },
+  { who: '👩 Ranjana', inr: 500000 },
+];
+
+const INDIA_EMIS = [
+  { name: 'Plot EMI — Lovish', inr: 25000, who: 'L' },
+  { name: 'Car EMI (India) — Lovish', inr: 15000, who: 'L' },
+  { name: 'Credit Card — Lovish', inr: 32000, who: 'L' },
+  { name: 'Ghar transfer — Lovish', inr: 40000, who: 'L' },
+  { name: 'Ghar transfer — Ranjana', inr: 40000, who: 'R' },
+  { name: 'EMI (India) — Ranjana', inr: 130000, who: 'R' },
+];
+
+const ONE_TIME_CATS = [
+  { cat: '🚗 Car', tag: 'One-Time Buy', tagC: '#c5a84b', items: [
+    { name: 'Mazda CX-5 2015 AWD (Carsales)', aud: 12500, note: 'Second hand · Japanese · reliable · 5 seater' },
+    { name: 'RACV Pre-purchase inspection', aud: 200, note: 'Mechanic checks before buying — must do' },
+    { name: 'PPSR Check', aud: 4, note: 'Stolen/finance check — online, 2 mins' },
+    { name: 'Registration transfer (VicRoads)', aud: 150, note: '' },
+  ]},
+  { cat: '🏠 Ghar Move-in', tag: 'Bond + Advance', tagC: '#c5a84b', items: [
+    { name: 'Rental bond (4 weeks)', aud: 2320, note: '$580/week × 4 — refunded when you leave' },
+    { name: 'First month rent advance', aud: 2511, note: 'Standard in Melbourne — paid upfront' },
+  ]},
+  { cat: '🛏️ Bedroom', tag: 'Buy New', tagC: '#6ab04c', items: [
+    { name: 'Queen Mattress (Koala/Sleeping Duck)', aud: 550, note: 'Always new — hygiene + 10yr warranty' },
+    { name: 'Bed frame (IKEA)', aud: 250, note: '' },
+    { name: 'Bedsheet + duvet set × 3 (Kmart)', aud: 220, note: '3 sets — ek dhulega, doosra use hoga, ek spare' },
+    { name: 'Pillows × 2', aud: 40, note: '' },
+    { name: 'Winter blanket/quilt', aud: 60, note: 'Melbourne winters ke liye zaroor' },
+    { name: 'Towels × 4', aud: 40, note: '' },
+  ]},
+  { cat: '🛋️ Living Room', tag: 'Buy New', tagC: '#6ab04c', items: [
+    { name: 'Sofa 3-seater (Kmart)', aud: 399, note: 'New hi lo — second hand mein bedbugs risk' },
+    { name: 'Accent chairs × 2 (Kmart)', aud: 180, note: 'Sofa ke saath 2 chairs — living room complete' },
+    { name: 'Small area carpets × 3 (Kmart)', aud: 150, note: 'Living room + bedroom + entryway — Melbourne tile floors thande hote hain' },
+    { name: 'Coffee table (Kmart)', aud: 79, note: '' },
+    { name: 'TV 55" (JB Hi-Fi)', aud: 550, note: 'Buy new — 28 months rent = same price, no ownership' },
+    { name: 'TV unit/stand (IKEA)', aud: 120, note: '' },
+    { name: 'Floor lamp (Kmart)', aud: 49, note: '' },
+  ]},
+  { cat: '🍽️ Dining', tag: 'Buy New', tagC: '#6ab04c', items: [
+    { name: 'Dining table + 4 chairs (IKEA)', aud: 350, note: '' },
+  ]},
+  { cat: '💻 Study / Office', tag: 'Buy New', tagC: '#6ab04c', items: [
+    { name: 'Study/office desk (IKEA)', aud: 180, note: 'Work from home setup — Memorres ka kaam ghar se bhi hoga' },
+    { name: 'Office chair (ergonomic, IKEA)', aud: 199, note: 'Back support zaroori for long work hours' },
+  ]},
+  { cat: '🧊 Kitchen Appliances', tag: 'Mixed Strategy', tagC: '#c97b3f', items: [
+    { name: 'Fridge — WhyBuy RENT (first 6 weeks)', aud: 27, note: '~A$4.5/week × 6 weeks · Cancel when settled' },
+    { name: 'Fridge — Second hand buy (Month 2)', aud: 300, note: 'Trusted card-payment Gumtree dealer · delivery included' },
+    { name: 'Washing Machine — New (Samsung/LG)', aud: 750, note: 'Buy new — 5yr warranty, no repair risk' },
+    { name: 'Microwave (Kmart)', aud: 89, note: '' },
+    { name: 'Kettle', aud: 29, note: '' },
+    { name: 'Toaster', aud: 25, note: '' },
+  ]},
+  { cat: '🥄 Kitchen — Bartan + Cutlery', tag: 'Buy New', tagC: '#6ab04c', items: [
+    { name: 'Plates × 6 + Bowls × 6 (Kmart)', aud: 35, note: '' },
+    { name: 'Mugs × 4 + Glasses × 6', aud: 35, note: '' },
+    { name: 'Cutlery set', aud: 20, note: '' },
+    { name: 'Pressure cooker', aud: 60, note: 'Indian cooking ke liye must' },
+    { name: 'Kadhai / Wok', aud: 35, note: '' },
+    { name: 'Non-stick frying pan', aud: 30, note: '' },
+    { name: 'Saucepan medium', aud: 25, note: '' },
+    { name: 'Chopping boards × 2', aud: 20, note: '' },
+    { name: 'Knife set', aud: 35, note: '' },
+    { name: 'Serving spoons + ladle set', aud: 15, note: '' },
+    { name: 'Peeler, grater, strainer', aud: 20, note: '' },
+    { name: 'Storage containers (dabbas) × 6', aud: 25, note: 'Indian spice + dal storage' },
+  ]},
+  { cat: '🚿 Bathroom + Cleaning', tag: 'Buy New', tagC: '#6ab04c', items: [
+    { name: 'Bath mat × 2', aud: 20, note: '' },
+    { name: 'Toilet brush + holder', aud: 10, note: '' },
+    { name: 'Soap dispenser × 2', aud: 15, note: '' },
+    { name: 'Shower curtain (if needed)', aud: 25, note: '' },
+    { name: 'Vacuum cleaner (Kmart)', aud: 89, note: '' },
+    { name: 'Mop + bucket', aud: 25, note: '' },
+    { name: 'Iron + ironing board', aud: 50, note: '' },
+    { name: 'Laundry basket × 2', aud: 20, note: '' },
+    { name: 'Cleaning supplies starter kit', aud: 50, note: 'Detergent, floor cleaner, spray etc.' },
+  ]},
+];
+
+const MONTHLY_FIXED_AUS = [
+  { name: 'Rent (Templestowe Lower 2BHK)', aud: 2511, note: '$580/week × 4.33 | Half each = A$1,255' },
+  { name: 'Car insurance (comprehensive)', aud: 125, note: 'RACV / NRMA — comprehensive' },
+  { name: 'Car registration (monthly split)', aud: 50, note: 'VicRoads annual ~A$600 ÷ 12' },
+  { name: 'Electricity + Gas', aud: 180, note: 'AGL / Origin — Melbourne winter mein heating zaroori' },
+  { name: 'Internet — NBN 100mbps', aud: 79, note: 'Aussie Broadband ya Superloop' },
+  { name: 'Phone SIM — Lovish (Aldi Mobile)', aud: 35, note: '15GB data, unlimited calls' },
+  { name: 'Phone SIM — Ranjana (Aldi Mobile)', aud: 35, note: 'Same plan' },
+];
+
+const MONTHLY_VAR_AUS = [
+  { group: '🛒 Groceries', items: [
+    { name: 'Aldi — weekly staples', aud: 260, note: 'Rice, dal, eggs, milk, bread, oil, frozen veg, atta' },
+    { name: 'Coles — fresh produce + specials', aud: 130, note: 'Seasonal fruits, vegetables, dairy' },
+    { name: 'Soya protein + Tofu + Yogurt', aud: 80, note: 'Plant protein sources — Aldi + Coles both stock well' },
+    { name: 'Indian store — Box Hill (monthly)', aud: 120, note: 'Spices, basmati, poha, achar — 10 min drive' },
+  ]},
+  { group: '🚗 Car Running', items: [
+    { name: 'Petrol (~1,500km/month)', aud: 180, note: '~8L/100km × $1.85/L' },
+    { name: 'Car service sinking fund', aud: 80, note: 'Save monthly for annual service ~A$350-400' },
+  ]},
+  { group: '🏋️ Gym', items: [
+    { name: 'Jetts Templestowe — Gym membership', aud: 75, note: 'Refurbished · 24/7 access · No lock-in contract · 5 min from home' },
+  ]},
+  { group: '🍽️ Dining + Entertainment', items: [
+    { name: 'Occasional restaurant / cafe', aud: 150, note: 'Yarra Valley trips + local dining' },
+    { name: 'OTT — Netflix + Disney+', aud: 25, note: '' },
+  ]},
+  { group: '🏥 Health + Personal', items: [
+    { name: 'Medicines + pharmacy', aud: 50, note: 'PBS scheme se medicines saste milti hain' },
+    { name: 'Personal care (toiletries)', aud: 80, note: '' },
+  ]},
+  { group: '🎯 Buffer', items: [
+    { name: 'Miscellaneous buffer', aud: 1000, note: 'Unexpected kharche ke liye — deliberately high for first year settling' },
+  ]},
+];
+
+// ─── BUDGET RENDER ────────────────────────────────────────────────────────────
+
+let budgetTab = 'onetime';
+let openBudgetSection = null;
+
+const totalIncome = INCOME.reduce((a, b) => a + b.inr, 0);
+const totalIndiaEmi = INDIA_EMIS.reduce((a, b) => a + b.inr, 0);
+const totalAusFixed = MONTHLY_FIXED_AUS.reduce((a, b) => a + b.aud, 0);
+const totalAusVar = MONTHLY_VAR_AUS.flatMap(g => g.items).reduce((a, b) => a + b.aud, 0);
+const totalAusMo = totalAusFixed + totalAusVar;
+const totalOutgo = totalIndiaEmi + audInr(totalAusMo);
+const monthlySaving = totalIncome - totalOutgo;
+const totalOneTime = ONE_TIME_CATS.flatMap(c => c.items).reduce((a, b) => a + b.aud, 0);
+
+window.setBudgetTab = function(t) {
+  budgetTab = t;
+  ['onetime','monthly','summary'].forEach(k => {
+    document.getElementById('bTab_'+k).className = 'btab-btn'+(budgetTab===k?' active':'');
+  });
+  renderBudgetContent();
+};
+
+window.toggleBudgetSection = function(key) {
+  openBudgetSection = openBudgetSection === key ? null : key;
+  renderBudgetContent();
+};
+
+function renderBudgetContent() {
+  const el = document.getElementById('budgetContent');
+  if (!el) return;
+
+  if (budgetTab === 'onetime') {
+    let html = `
+      <div class="budget-summary-card">
+        <div class="budget-stat-row">
+          <div class="budget-stat">
+            <span class="budget-num" style="color:var(--gold)">${fmtAud(totalOneTime)}</span>
+            <span class="budget-lbl">Total One-Time</span>
+          </div>
+          <div class="budget-stat">
+            <span class="budget-num" style="color:var(--text)">${fmtInr(audInr(totalOneTime))}</span>
+            <span class="budget-lbl">In Rupees</span>
+          </div>
+          <div class="budget-stat">
+            <span class="budget-num" style="color:var(--green)">~2 months</span>
+            <span class="budget-lbl">Ranjana saving</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <span style="display:flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:9px;color:var(--green)"><span style="width:8px;height:8px;border-radius:2px;background:var(--green);display:inline-block"></span>Buy New</span>
+        <span style="display:flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:9px;color:var(--gold)"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold);display:inline-block"></span>One-Time/Bond</span>
+        <span style="display:flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:9px;color:var(--orange)"><span style="width:8px;height:8px;border-radius:2px;background:var(--orange);display:inline-block"></span>Mixed Strategy</span>
+      </div>`;
+
+    ONE_TIME_CATS.forEach((cat, ci) => {
+      const catTotal = cat.items.reduce((a, b) => a + b.aud, 0);
+      const isOpen = openBudgetSection === 'ot_'+ci;
+      html += `<div class="budget-card">
+        <button class="budget-card-header" onclick="toggleBudgetSection('ot_${ci}')">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span>${cat.cat}</span>
+            <span class="budget-tag" style="background:${cat.tagC}22;border:1px solid ${cat.tagC}55;color:${cat.tagC}">${cat.tag}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold)">${fmtAud(catTotal)}</span>
+            <span style="font-size:11px;color:var(--muted)">${isOpen?'▲':'▼'}</span>
+          </div>
+        </button>`;
+      if (isOpen) {
+        cat.items.forEach(item => {
+          html += `<div class="budget-row">
+            <div style="flex:1">
+              <div class="budget-row-name">${item.name}</div>
+              ${item.note ? `<div class="budget-row-note">${item.note}</div>` : ''}
+            </div>
+            <div class="budget-row-amt">
+              <div class="budget-row-aud" style="color:${cat.tagC}">${fmtAud(item.aud)}</div>
+              <div class="budget-row-inr">${fmtInr(audInr(item.aud))}</div>
+            </div>
+          </div>`;
+        });
+      }
+      html += `</div>`;
+    });
+
+    html += `<div class="whybuy-note">
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--orange);letter-spacing:1px;margin-bottom:5px">🏪 WHYBUY STRATEGY — FRIDGE ONLY</div>
+      <div style="font-size:12px;color:#9ca3af;line-height:1.7">
+        <strong style="color:var(--text)">Week 1–6:</strong> WhyBuy se fridge rent karo — ~A$27 total · Next day delivery · Cancel anytime<br>
+        <strong style="color:var(--text)">Month 2:</strong> Trusted Gumtree dealer se second hand fridge ~A$300<br>
+        <strong style="color:var(--text)">WhyBuy cancel karo</strong> — saving vs new fridge = A$470+
+      </div>
+    </div>`;
+    el.innerHTML = html;
+
+  } else if (budgetTab === 'monthly') {
+    let html = `<div class="budget-summary-card">
+      <div class="budget-stat-row">
+        <div class="budget-stat">
+          <span class="budget-num" style="color:var(--orange)">${fmtAud(totalAusMo)}</span>
+          <span class="budget-lbl">Australia/month</span>
+        </div>
+        <div class="budget-stat">
+          <span class="budget-num" style="color:var(--blue)">${fmtInr(totalIndiaEmi)}</span>
+          <span class="budget-lbl">India EMIs</span>
+        </div>
+        <div class="budget-stat">
+          <span class="budget-num" style="color:#e05c2a">${fmtInr(totalOutgo)}</span>
+          <span class="budget-lbl">Total Outgo</span>
+        </div>
+      </div>
+    </div>`;
+
+    // Fixed aus
+    html += `<div class="budget-section-label">🔒 Fixed Monthly — Australia</div>
+    <div class="budget-card">`;
+    MONTHLY_FIXED_AUS.forEach((item, i) => {
+      html += `<div class="budget-row" style="${i===0?'border-top:none':''}">
+        <div style="flex:1"><div class="budget-row-name">${item.name}</div>${item.note?`<div class="budget-row-note">${item.note}</div>`:''}</div>
+        <div class="budget-row-amt"><div class="budget-row-aud" style="color:var(--orange)">${fmtAud(item.aud)}</div><div class="budget-row-inr">${fmtInr(audInr(item.aud))}</div></div>
+      </div>`;
+    });
+    html += `<div class="budget-total-row"><span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">Fixed Total</span><div><span style="font-family:var(--font-mono);font-size:12px;color:var(--orange);font-weight:600">${fmtAud(totalAusFixed)}</span><span style="font-family:var(--font-mono);font-size:9px;color:var(--muted);margin-left:8px">${fmtInr(audInr(totalAusFixed))}</span></div></div></div>`;
+
+    // Variable aus
+    html += `<div class="budget-section-label">📊 Variable Monthly — Australia</div>`;
+    MONTHLY_VAR_AUS.forEach(group => {
+      html += `<div class="budget-card" style="margin-bottom:8px">
+        <div style="padding:9px 14px;background:#141c2b;font-family:var(--font-mono);font-size:10px;color:#9ca3af">${group.group}</div>`;
+      group.items.forEach(item => {
+        html += `<div class="budget-row"><div style="flex:1"><div class="budget-row-name">${item.name}</div>${item.note?`<div class="budget-row-note">${item.note}</div>`:''}</div>
+          <div class="budget-row-amt"><div class="budget-row-aud" style="color:var(--green)">${fmtAud(item.aud)}</div><div class="budget-row-inr">${fmtInr(audInr(item.aud))}</div></div></div>`;
+      });
+      html += `</div>`;
+    });
+
+    // India
+    html += `<div class="budget-section-label">🇮🇳 India Fixed — Lovish Pays</div><div class="budget-card">`;
+    INDIA_EMIS.forEach((item, i) => {
+      html += `<div class="budget-row" style="${i===0?'border-top:none':''}"><div style="flex:1"><div class="budget-row-name">${item.name}</div></div>
+        <div class="budget-row-amt"><div class="budget-row-aud" style="color:var(--blue)">${fmtInr(item.inr)}</div></div></div>`;
+    });
+    html += `<div class="budget-total-row"><span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">India Total</span><span style="font-family:var(--font-mono);font-size:12px;color:var(--blue);font-weight:600">${fmtInr(totalIndiaEmi)}</span></div></div>`;
+    el.innerHTML = html;
+
+  } else {
+    // Summary
+    const savePct = Math.round(monthlySaving/totalIncome*100);
+    let html = `
+    <div class="budget-summary-card">
+      <div class="budget-section-label" style="margin-top:0">Monthly Income</div>
+      ${INCOME.map(p=>`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;color:#d1cdc4">${p.who}</span><span style="font-family:var(--font-mono);font-size:13px;color:var(--green);font-weight:600">${fmtInr(p.inr)}</span></div>`).join('')}
+      <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;justify-content:space-between"><span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">Combined</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--green);font-weight:600">${fmtInr(totalIncome)}</span></div>
+    </div>
+
+    ${[
+      {label:'🏠 Australia — Fixed', val: audInr(totalAusFixed), aud: totalAusFixed, c:'var(--orange)'},
+      {label:'🛒 Australia — Variable', val: audInr(totalAusVar), aud: totalAusVar, c:'var(--orange)'},
+      {label:'🇮🇳 India — EMIs (Lovish)', val: totalIndiaEmi, aud: null, c:'var(--blue)'},
+    ].map(r=>`<div class="projection-row"><span style="font-size:13px;color:#d1cdc4">${r.label}</span><div style="text-align:right">${r.aud?`<div style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${fmtAud(r.aud)}</div>`:''}<div style="font-family:var(--font-mono);font-size:13px;color:${r.c};font-weight:600">${fmtInr(r.val)}</div></div></div>`).join('')}
+
+    <div style="background:#1a1f2e;border:1px solid #e05c2a50;border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between">
+      <span style="font-size:13px;font-weight:bold;color:var(--text)">Total Outgo</span>
+      <span style="font-family:var(--font-mono);font-size:14px;color:#e05c2a;font-weight:bold">${fmtInr(totalOutgo)}</span>
+    </div>
+
+    <div class="saving-banner">
+      <span class="saving-amount">${fmtInr(monthlySaving)}</span>
+      <span class="saving-label">Monthly Saving · ${savePct}% of combined income</span>
+    </div>
+
+    <div class="budget-section-label">📈 Savings Projection</div>
+    ${[
+      {label: `Year 1 (after A$${Math.round(totalOneTime/1000)}k setup)`, val: monthlySaving*12 - audInr(totalOneTime)},
+      {label: 'Year 2 onwards (per year)', val: monthlySaving*12},
+      {label: '3 Year Total', val: monthlySaving*12 - audInr(totalOneTime) + monthlySaving*12*2},
+    ].map(r=>`<div class="projection-row"><span style="font-size:12px;color:#9ca3af">${r.label}</span><span style="font-family:var(--font-mono);font-size:13px;color:var(--gold);font-weight:bold">${fmtInr(r.val)}</span></div>`).join('')}
+
+    <div class="strategy-note">
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--gold);letter-spacing:1px;margin-bottom:5px">💡 SETUP STRATEGY RECAP</div>
+      <div style="font-size:12px;color:#9ca3af;line-height:1.8">
+        📺 TV, Sofa, Bed, Washing Machine → <span style="color:var(--green)">Buy New</span><br>
+        🧊 Fridge → <span style="color:var(--orange)">WhyBuy rent 6 weeks → second hand buy</span><br>
+        🚗 Car → <span style="color:var(--gold)">Mazda CX-5 2015 second hand</span><br>
+        🏠 Rent → <span style="color:var(--text)">Templestowe Lower A$580/week</span>
+      </div>
+    </div>`;
+    el.innerHTML = html;
+  }
+}
+
+function renderBudget() {
+  const el = document.getElementById('budgetView');
+  el.innerHTML = `
+    <div class="btab-row">
+      <button class="btab-btn active" id="bTab_onetime" onclick="setBudgetTab('onetime')">🏗️ One-Time</button>
+      <button class="btab-btn" id="bTab_monthly" onclick="setBudgetTab('monthly')">📅 Monthly</button>
+      <button class="btab-btn" id="bTab_summary" onclick="setBudgetTab('summary')">📊 Summary</button>
+    </div>
+    <div id="budgetContent"></div>`;
+  budgetTab = 'onetime';
+  openBudgetSection = null;
+  renderBudgetContent();
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+renderWeather();
+renderAll();
+</script>
+</body>
+</html>
